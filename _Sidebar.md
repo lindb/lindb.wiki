@@ -1,2 +1,3 @@
 #### [Home](https://github.com/eleme/lindb/wiki)
-* [Overview](https://github.com/eleme/lindb/wiki/%08Overview)
+* [Overview](https://github.com/eleme/lindb/wiki/Overview)
+* [Coordinate](https://github.com/eleme/lindb/wiki/Coordinate)
