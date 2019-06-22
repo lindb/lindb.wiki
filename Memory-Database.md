@@ -3,7 +3,7 @@
 ## 背景
 1. LinDB的数据模型是Metrics+Tags+Timestamp+Fields，即Metrics+Tags可以确定一个Time Series(TSID),
    TSID对应的数据随着时间变化而变化，即Timestamp+Fields这部分数据；
-2. 如果按LSM Tree(LevelDB)这样的设计来存储数据的话其实不是很高效，即Memeory Table + Immutable Memory Table切换来写文件的话，原来在Memeory Table构建的Metrics+Tags的数据不能重用；
+2. 如果按LSM Tree(LevelDB)这样的设计来存储数据的话其实不是很高效，即Memory Table + Immutable Memory Table切换来写文件的话，原来在Memory Table构建的Metrics+Tags的数据不能重用；
 3. Tags有时会有乱写的问题，那怎么来做好数据的治理，即需要对内存有一定的保护操作，即对于某个Metrics下的Tags组合只能存在有限的组合数为热写入；
 
 数据特点如下图：
