@@ -1,37 +1,33 @@
 
 # 方案
 
-对于分布式存储的复制，业界普遍采用的是基于Paxos、Raft、ZAB等一致性协议，这些协议的过半确认会牺牲一定性能来严格保证数据的一致性。
+分布式存储遵循CAP定理，需要在一致性，可用性间做出权衡，对于时序数据系统而言，可用性高于一致性，可以容仍短时间的数据不一致甚至少量的数据丢失也要保证系统的可用性。
 
-LinDB面临的场景是写入量巨大，对数据一致性要求不是很高，也允许丢一定的数据。所以LinDB采用写入Leader成功即写入成功
+LinDB面临的场景是写入量巨大，对系统可用性要求极高。 所以LinDB采用写入broker成功即写入成功，broker异步将数据复制到storage节点。
 
-写入Leader成功即成功有如下好处：
+写入broker成功即成功有如下好处：
 
--   可以提高写入性能
--   集群可部署任意台机，而Paxos、Raft、ZAB等则要求至少3台
+- 缩短写入路径，提高写入性能
+- 日志仅在broker存储，无冗余备份，减少磁盘占用
+- 快速故障恢复，broker节点出现故障，客户端立刻broker节点
 
-写入Leader成功即成功存在如下问题：
+写入broker成功即成功存在如下问题：
 
-- 数据一致性的问题：一旦Leader挂了，选举出新的Leader，新Leader复制新的数据可能会覆盖老Leader已写入的数据
-- 数据的丢失问题：一旦Leader挂了，还未发送到Follower的数据损坏了，则这部分数据则丢失了
+- 数据一致性的问题：数据写入broker成功后，未复制到storage节点前，数据暂时查询不到
+- 数据的丢失问题：一旦broker挂掉，且数据无法恢复，还未发送到storage的数据就丢失了。如果broker复制数据到storage节点的进度不一致，还存在数据不一致的问题
 
 所以LinDB就需要尽量解决上述问题，尽量保证数据不丢失
-
 # 实现
 
-目前我们采用多通道复制来实现上述方案
+目前LinDB采用单向复制来实现上述方案
 
 ## 多通道复制协议
 
 多通道复制如下图所示：
 
-![replication](images/replication.png)
+![replication](images/replication2.png)
 
--   当server1作为leader时，启用1-wal这个通道，server1接收新的数据写入到1-wal通道中，并把1-wal通道中的数据复制到server2和server3的1-wal通道中
--   当server1挂了，选举出server2作为新的Leader时，启用2-wal这个通道，server2接收新的数据写入到2-wal通道中，并把2-wal通道中的数据复制到server3的2-wal通道中
--   当server1启动后，server1会把1-wal通道中还未复制给server2和server3的数据继续复制到它们对应的1-wal通道中。server2会把2-wal通道中数据补到server1的2-wal通道中
-
-所以1-wal通道永远是server1向server2和server3复制，2-wal通道永远是server2向server1和server3复制，3-wal通道永远是server3向server1和server2复制
+-   客户端数据写入broker即返回成功，broker异步将每个shard的数据复制到相应的storage节点，
 
 这样的复制方式解决了如下问题：
 
