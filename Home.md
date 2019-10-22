@@ -1,2 +1,3 @@
-Welcome to the lindb wiki!
-Hello
+Welcome to the LinDB wiki!
+
+[https://lindb.io/](https://lindb.io/)
